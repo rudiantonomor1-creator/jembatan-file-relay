@@ -1,0 +1,3 @@
+# Relay file Jembatan Muse v2.0 di Render — hanya aiohttp yang dibutuhkan.
+# Dipin ke 3.14.5 seperti relay Hermes — versi itu TERBUKTI deploy di Render.
+aiohttp==3.14.5

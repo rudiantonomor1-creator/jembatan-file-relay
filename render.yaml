@@ -1,0 +1,27 @@
+# Render Blueprint: deploy relay file Jembatan Muse v2.0 sebagai Web Service (free tier).
+# Service menjadi https://jembatan-file-relay.onrender.com (nama akhir dikonfirmasi
+# Render saat deploy; TLS diakhiri oleh proxy Render — relay di belakangnya
+# melayani HTTP polos, JANGAN set sertifikat).
+#
+# Relay ini TERPISAH dari relay layar Hermes (hermes-relay-7zfv.onrender.com —
+# SUDAH HIDUP, JANGAN diubah). Keputusan dua relay: DESAIN-V2.md §4.
+# Relay file HANYA meneruskan perintah file/Shizuku VM <-> HP; tidak menjalankan
+# perintah sendiri, tidak menyimpan isi file (hanya metadata hasil).
+#
+# PENTING — token relay file (UUID):
+#   FILE_RELAY_TOKEN HARUS diisi di dashboard Render (Environment -> Add
+#   Environment Variable, tandai Secret), JANGAN ditulis di repo ini.
+#   Nilainya = UUID yang dibuat saat deploy; relay dan aplikasi Jembatan v2.0
+#   (kartu Relay) harus memakai nilai yang SAMA. Token ini hanya memberi
+#   perintah file — TIDAK memberi kendali layar (itu token relay Hermes,
+#   terpisah). Buat UUID baru, misal: python3 -c "import uuid; print(uuid.uuid4())"
+services:
+  - type: web
+    name: jembatan-file-relay
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    plan: free
+    envVars:
+      - key: FILE_RELAY_TOKEN
+        sync: false
