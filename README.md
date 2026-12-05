@@ -53,21 +53,27 @@ IP diblokir 5 menit (429).
 
 | Endpoint | Metode | Keterangan |
 |---|---|---|
-| `/health` | GET | Tanpa auth. `{"ok": true, "service": "jembatan-file-relay", "version": "2.0.0"}` — keep-warm + health check Render |
+| `/health` | GET | Tanpa auth. `{"ok": true, "service": "jembatan-file-relay", "version": "2.1.0"}` — keep-warm + health check Render |
 | `/command` | POST | VM kirim perintah. Body: `{"id", "kind": "act", "action", "params", "issued_at", "ttl_seconds": 600}` (tanpa `token` di body — token di header; body yang membawa `token` berbeda ditolak 401). Respons: `{"ok": true, "queued": true, "id": "<sama>", "forwarded": true/false}`. Bila HP tersambung WS, relay langsung meneruskan; bila tidak, perintah menunggu di antrean (TTL 10 menit). Aksi tak dikenal → 400 `unknown_action`. Perintah kedaluwarsa (`issued_at` + `ttl_seconds`) → 400 `expired`. `id` yang sama dalam 24 jam → `duplicate: true`, tidak diteruskan dua kali |
 | `/result?id=<uuid>` | GET | `{"ok": true, "found": true, "result": {...}}` atau `{"ok": true, "found": false}` bila belum ada hasil |
 | `/status?device=<id>` | GET | `{"ok": true, "connected": true/false, "device": "<id>", "last_seen": "<ISO-8601>", "pending_commands": 0, "ws_connected_since": "<ISO-8601>"}`. Device tidak dikenal → 404 `unknown_device` |
 | `/poll` | POST | Fallback HP bila WS putus. Body: `{"device": "<id>", "token": "<token>"}`. Respons: `{"ok": true, "commands": [...], "expired": 0}` — konsumsi destruktif |
 | `/ack` | POST | Fallback HP kirim hasil. Body: `{"device": "<id>", "token": "<token>", "results": [...]}`. Respons: `{"ok": true, "applied": N, "unknown": 0}` |
-| `/ws-file` | WS | HP dial-out. Header Bearer. Sesudah tersambung HP kirim `{"type": "hello", "device", "app": "jembatan-muse-v2", "version": "2.0.0", "shizuku": {...}}`; relay jawab `{"type": "hello_ack", "ok": true, "server_time": "<ISO-8601>"}`. Token salah → WS ditutup code 4401. Perintah relay → HP: `{"type": "command", "id", "kind", "action", "params", "issued_at", "ttl_seconds", "token": "<token>"}`. Hasil HP → relay: `{"type": "result", "id", "command_id", "action", "status": "LOLOS|GAGAL|DITOLAK", "reason", "data", "executed_at"}` |
+| `/ws-file` | WS | HP dial-out. Header Bearer. Sesudah tersambung HP kirim `{"type": "hello", "device", "app": "jembatan-muse-v2", "version": "2.1.0", "shizuku": {...}}`; relay jawab `{"type": "hello_ack", "ok": true, "server_time": "<ISO-8601>"}`. Token salah → WS ditutup code 4401. Perintah relay → HP: `{"type": "command", "id", "kind", "action", "params", "issued_at", "ttl_seconds", "token": "<token>"}`. Hasil HP → relay: `{"type": "result", "id", "command_id", "action", "status": "LOLOS|GAGAL|DITOLAK", "reason", "data", "executed_at"}` |
 
-## Aksi yang diteruskan (14 — `DESAIN-V2.md` §5.4)
+## Aksi yang diteruskan (24 — `DESAIN-V2.1.md` §5.4)
 
 `ping`, `status`, `notify`, `shizuku_status`, `shizuku_whitelist`,
 `shizuku_appops`, `shizuku_grant` (hanya `POST_NOTIFICATIONS`), `file_list`,
-`file_stat`, `file_du`, `file_find`, `file_mkdir`, `file_move`, `file_delete`.
+`file_stat`, `file_du`, `file_find`, `file_mkdir`, `file_move`, `file_delete`,
+`file_rmdir` (v2.1, direktori kosong, wajib `confirm:true`),
+`script` (v2.1, Live Executor), `shell` (v2.1, baca-saja),
+`app_list`, `app_uninstall`, `app_disable`, `app_enable`, `app_install`,
+`app_backup_apk`, `check_updates` (v2.1, kelola aplikasi + pemeriksa update).
 Relay tidak memvalidasi jalur/perintah — itu tugas dispatcher HP
-(`ShizukuShell.validateFilePath()` + `confirm: true` untuk `file_delete`).
+(`ShizukuShell.validateFilePath()` + `confirm: true` untuk `file_delete`/
+`file_rmdir`/`app_uninstall`/`app_disable`/`app_install`, dan paket
+dilindungi di `PROTECTED_PACKAGES`).
 
 ## Uji lokal
 
@@ -83,7 +89,7 @@ bila token produksi; token uji lokal boleh dibuat baru):
 ```bash
 export T=<token-uji-lokal>
 curl -s http://127.0.0.1:8767/health
-# -> {"ok": true, "service": "jembatan-file-relay", "version": "2.0.0"}
+# -> {"ok": true, "service": "jembatan-file-relay", "version": "2.1.0"}
 
 curl -s -X POST http://127.0.0.1:8767/command -H 'Content-Type: application/json' \
   -d '{"id":"t1","action":"ping","params":{}}'

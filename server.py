@@ -29,7 +29,7 @@ logging.basicConfig(
 )
 
 SERVICE = "jembatan-file-relay"
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 # DESAIN-V2.md §5.2: antrean + hasil di memori, TTL 10 menit.
 COMMAND_TTL_SECONDS = 600
@@ -41,14 +41,21 @@ DEFAULT_CMD_TTL_SECONDS = 600
 # Batas ukuran hasil yang disimpan (metadata saja; bukan isi file).
 MAX_RESULT_BYTES = 256 * 1024
 
-# DESAIN-V2.md §5.4: 14 aksi yang dikenal dispatcher file — hanya ini yang
+# DESAIN-V2.1.md §5.4: 24 aksi yang dikenal dispatcher file — hanya ini yang
 # diteruskan relay. Aksi lain ditolak di /command (400 unknown_action);
 # dispatcher HP juga menolak aksi tak dikenal dengan GAGAL.
+# v2.0: 14 aksi. v2.1: +10 (file_rmdir + script/shell/app_list/app_uninstall/
+# app_disable/app_enable/app_install/app_backup_apk/check_updates) — gabung inti
+# 5 aplikasi Fase A + Live Executor "Jembatan Script". CATATAN DEPLOY: file ini
+# HANYA sumber di workspace — Render TIDAK berubah sampai redeploy manual (DESAIN-V2.1.md §9).
 ALLOWED_ACTIONS = frozenset({
     "ping", "status", "notify",
     "shizuku_status", "shizuku_whitelist", "shizuku_appops", "shizuku_grant",
     "file_list", "file_stat", "file_du", "file_find",
-    "file_mkdir", "file_move", "file_delete",
+    "file_mkdir", "file_move", "file_delete", "file_rmdir",
+    "script", "shell",
+    "app_list", "app_uninstall", "app_disable", "app_enable",
+    "app_install", "app_backup_apk", "check_updates",
 })
 
 TOKEN = os.environ.get("FILE_RELAY_TOKEN") or ""
